@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Grind — Your Daily Study Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #c45b77;
+    --surface: #ffffff;
+    --surface2: #f7edf0;
+    --border: rgba(196,91,119,0.18);
+    --accent: #c8f03e;
+    --accent2: #7c6cfc;
+    --accent3: #ff6b6b;
+    --text: #2d1a22;
+    --muted: #9e6b7a;
+    --py: #5a8a00;
+    --dsa: #4c3db5;
+    --ml: #b56b00;
+    --ielts: #1a9e94;
+    --rest: #777;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:'DM Sans',sans-serif; min-height:100vh; overflow-x:hidden; }
+
+  /* Subtle dot pattern overlay on bg */
+  body::before { content:''; position:fixed; inset:0; background-image:radial-gradient(circle, rgba(255,255,255,0.15) 1px, transparent 1px); background-size:24px 24px; pointer-events:none; z-index:0; }
+
+  .wrap { max-width:900px; margin:0 auto; padding:0 24px; position:relative; z-index:1; }
+
+  /* HERO */
+  .hero { padding:60px 0 40px; text-align:center; }
+  .hero-eyebrow { font-family:'DM Mono',monospace; font-size:11px; letter-spacing:3px; color:rgba(255,255,255,0.85); text-transform:uppercase; margin-bottom:16px; }
+  .hero h1 { font-family:'Playfair Display',serif; font-size:clamp(42px,7vw,80px); font-weight:900; line-height:1.0; margin-bottom:8px; color:#fff; }
+  .hero h1 span { color:#fff59d; }
+  .hero-sub { color:rgba(255,255,255,0.7); font-size:15px; margin-bottom:32px; }
+
+  /* QUOTE ROTATOR */
+  .quote-box { background:var(--surface); border:1px solid var(--border); border-left:3px solid var(--bg); border-radius:12px; padding:20px 24px; margin:0 auto 40px; max-width:600px; position:relative; overflow:hidden; box-shadow:0 4px 24px rgba(196,91,119,0.12); }
+  .quote-box::after { content:'\201C'; position:absolute; top:-10px; right:16px; font-size:80px; color:var(--bg); opacity:0.12; font-family:'Playfair Display',serif; }
+  .quote-text { font-family:'Playfair Display',serif; font-size:16px; font-style:italic; line-height:1.6; margin-bottom:8px; color:var(--text); }
+  .quote-author { font-size:12px; color:var(--bg); font-family:'DM Mono',monospace; letter-spacing:1px; }
+
+  /* STATS BAR */
+  .stats-bar { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:40px; }
+  .stat-card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px; text-align:center; box-shadow:0 2px 12px rgba(196,91,119,0.08); }
+  .stat-num { font-size:28px; font-weight:600; font-family:'Playfair Display',serif; }
+  .stat-label { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-top:2px; }
+
+  /* TABS */
+  .tabs { display:flex; gap:8px; margin-bottom:28px; flex-wrap:wrap; }
+  .tab { padding:9px 18px; border-radius:100px; border:1.5px solid rgba(255,255,255,0.5); background:rgba(255,255,255,0.2); color:#fff; font-size:13px; cursor:pointer; font-family:'DM Sans',sans-serif; transition:all .2s; }
+  .tab:hover { background:rgba(255,255,255,0.35); }
+  .tab.active { background:#fff; color:var(--bg); border-color:#fff; font-weight:600; }
+
+  .stage-header { display:flex; align-items:center; gap:12px; margin-bottom:20px; padding:16px 20px; background:var(--surface); border-radius:12px; border:1px solid var(--border); box-shadow:0 2px 12px rgba(196,91,119,0.07); }
+  .stage-badge { font-size:10px; padding:4px 10px; border-radius:100px; font-family:'DM Mono',monospace; letter-spacing:1px; font-weight:500; }
+  .stage-title { font-size:16px; font-weight:600; color:var(--text); }
+  .stage-meta { font-size:12px; color:var(--muted); margin-top:2px; }
+  .stage-progress-wrap { margin-left:auto; text-align:right; }
+  .stage-pct { font-size:20px; font-weight:700; font-family:'Playfair Display',serif; }
+  .progress-bar { width:120px; height:4px; background:var(--border); border-radius:2px; margin-top:4px; }
+  .progress-fill { height:100%; border-radius:2px; transition:width .5s ease; }
+
+  /* DAY CARDS */
+  .days-grid { display:flex; flex-direction:column; gap:10px; margin-bottom:40px; }
+  .day-card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:16px 20px; display:flex; align-items:flex-start; gap:16px; cursor:pointer; transition:all .2s; position:relative; overflow:hidden; box-shadow:0 2px 8px rgba(196,91,119,0.07); }
+  .day-card:hover { border-color:var(--bg); transform:translateX(4px); box-shadow:0 4px 16px rgba(196,91,119,0.15); }
+  .day-card.done { opacity:0.5; }
+  .day-card.done .day-title { text-decoration:line-through; }
+  .day-card.today { border-color:var(--bg); box-shadow:0 0 0 2px var(--bg); }
+  .day-card.today::before { content:'TODAY'; position:absolute; top:0; right:0; background:var(--bg); color:#fff; font-size:9px; font-family:'DM Mono',monospace; letter-spacing:2px; padding:3px 10px; border-bottom-left-radius:8px; font-weight:600; }
+  .checkbox { width:22px; height:22px; border-radius:6px; border:1.5px solid var(--border); background:transparent; display:flex; align-items:center; justify-content:center; flex-shrink:0; margin-top:2px; transition:all .2s; }
+  .day-card.done .checkbox { background:var(--bg); border-color:var(--bg); }
+  .checkmark { display:none; color:#fff; font-size:13px; font-weight:700; }
+  .day-card.done .checkmark { display:block; }
+  .day-num-label { font-family:'DM Mono',monospace; font-size:10px; color:var(--muted); letter-spacing:1px; margin-bottom:3px; }
+  .day-title { font-size:15px; font-weight:500; margin-bottom:5px; color:var(--text); }
+  .day-desc { font-size:12px; color:var(--muted); line-height:1.6; }
+  .day-tags { display:flex; flex-wrap:wrap; gap:5px; margin-top:8px; }
+  .tag { font-size:10px; padding:3px 9px; border-radius:100px; font-family:'DM Mono',monospace; letter-spacing:0.5px; }
+  .tag-py { background:rgba(90,138,0,0.1); color:var(--py); }
+  .tag-dsa { background:rgba(76,61,181,0.1); color:var(--dsa); }
+  .tag-ml { background:rgba(181,107,0,0.1); color:var(--ml); }
+  .tag-ielts { background:rgba(26,158,148,0.1); color:var(--ielts); }
+  .tag-rest { background:rgba(119,119,119,0.1); color:var(--rest); }
+
+  /* IELTS SECTION */
+  .ielts-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:40px; }
+  .ielts-card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:20px; box-shadow:0 2px 8px rgba(196,91,119,0.07); }
+  .ielts-card-title { font-size:13px; font-weight:600; color:var(--ielts); margin-bottom:4px; letter-spacing:0.5px; }
+  .ielts-card-sub { font-size:12px; color:var(--muted); margin-bottom:14px; line-height:1.5; }
+  .ielts-tip { font-size:12px; background:rgba(26,158,148,0.07); border-left:2px solid var(--ielts); padding:10px 12px; border-radius:0 8px 8px 0; color:var(--text); line-height:1.6; margin-bottom:8px; }
+
+  /* PRACTICE Q BUTTON */
+  .practice-btn { display:inline-flex; align-items:center; gap:8px; padding:11px 20px; border-radius:100px; border:2px solid #fff; background:transparent; color:#fff; font-size:13px; font-weight:600; cursor:pointer; font-family:'DM Sans',sans-serif; transition:all .2s; margin-bottom:40px; }
+  .practice-btn:hover { background:#fff; color:var(--bg); }
+
+  /* STREAK */
+  .streak-section { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:24px; margin-bottom:40px; display:flex; align-items:center; gap:24px; box-shadow:0 4px 20px rgba(196,91,119,0.1); }
+  .streak-fire { font-size:48px; line-height:1; }
+  .streak-num { font-size:48px; font-weight:900; font-family:'Playfair Display',serif; color:var(--bg); line-height:1; }
+  .streak-label { font-size:12px; color:var(--muted); letter-spacing:1px; text-transform:uppercase; }
+  .streak-dots { display:flex; gap:4px; flex-wrap:wrap; margin-top:12px; }
+  .streak-dot { width:10px; height:10px; border-radius:50%; background:var(--border); }
+  .streak-dot.done { background:var(--bg); }
+  .streak-dot.today { background:var(--accent2); }
+
+  /* FOOTER */
+  footer { text-align:center; padding:40px 0; font-size:12px; color:rgba(255,255,255,0.6); border-top:1px solid rgba(255,255,255,0.2); }
+  footer span { color:#fff; font-weight:600; }
+
+  @media(max-width:600px) {
+    .stats-bar { grid-template-columns:1fr 1fr; }
+    .ielts-grid { grid-template-columns:1fr; }
+    .streak-section { flex-direction:column; text-align:center; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-eyebrow">Your journey starts today</div>
+    <h1>The <span>Grind</span><br>Never Stops.</h1>
+    <p class="hero-sub">AI/ML Engineer + IELTS · 3rd year CSE · One day at a time.</p>
+  </div>
+
+  <!-- QUOTE -->
+  <div class="quote-box">
+    <div class="quote-text" id="quote-text">The secret of getting ahead is getting started. The secret of getting started is breaking your complex overwhelming tasks into small manageable tasks, and then starting on the first one.</div>
+    <div class="quote-author" id="quote-author">— Mark Twain</div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats-bar">
+    <div class="stat-card">
+      <div class="stat-num" id="stat-done" style="color:var(--bg)">0</div>
+      <div class="stat-label">Days Done</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" id="stat-left" style="color:var(--dsa)">30</div>
+      <div class="stat-label">Days Left</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" id="stat-streak" style="color:var(--ml)">0</div>
+      <div class="stat-label">Day Streak</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" id="stat-pct" style="color:var(--ielts)">0%</div>
+      <div class="stat-label">Complete</div>
+    </div>
+  </div>
+
+  <!-- STREAK -->
+  <div class="streak-section">
+    <div>
+      <div style="font-size:36px; margin-bottom:4px;">🔥</div>
+    </div>
+    <div>
+      <div style="display:flex; align-items:baseline; gap:8px;">
+        <div class="streak-num" id="streak-big">0</div>
+        <div>
+          <div style="font-size:15px; font-weight:600;">day streak</div>
+          <div class="streak-label">Keep it going!</div>
+        </div>
+      </div>
+      <div class="streak-dots" id="streak-dots"></div>
+    </div>
+    <div style="margin-left:auto; text-align:right;">
+      <div style="font-size:12px; color:var(--muted); margin-bottom:6px;">Legend</div>
+      <div style="display:flex; gap:8px; align-items:center; font-size:11px; color:var(--muted);">
+        <div style="width:10px;height:10px;border-radius:50%;background:var(--bg);"></div>Done
+        <div style="width:10px;height:10px;border-radius:50%;background:var(--accent2);"></div>Today
+        <div style="width:10px;height:10px;border-radius:50%;background:var(--border);"></div>Ahead
+      </div>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" onclick="showSection('week1',this)">Week 1 — Python</button>
+    <button class="tab" onclick="showSection('week2',this)">Week 2 — Data</button>
+    <button class="tab" onclick="showSection('week3',this)">Week 3 — ML</button>
+    <button class="tab" onclick="showSection('week4',this)">Week 4 — Projects</button>
+    <button class="tab" onclick="showSection('ielts',this)">IELTS Prep</button>
+  </div>
+
+  <!-- WEEK 1 -->
+  <div id="week1" class="section">
+    <div class="stage-header">
+      <div>
+        <div class="stage-badge" style="background:rgba(200,240,62,0.12);color:var(--py)">Stage 1 · Months 0–3</div>
+        <div class="stage-title" style="margin-top:6px;">Python + Maths Foundations</div>
+        <div class="stage-meta">2 hrs Python · 1 hr DSA daily</div>
+      </div>
+      <div class="stage-progress-wrap">
+        <div class="stage-pct" id="w1-pct" style="color:var(--py)">0%</div>
+        <div class="progress-bar"><div class="progress-fill" id="w1-fill" style="background:var(--py);width:0%"></div></div>
+      </div>
+    </div>
+    <div class="days-grid" id="days-week1"></div>
+  </div>
+
+  <!-- WEEK 2 -->
+  <div id="week2" class="section" style="display:none">
+    <div class="stage-header">
+      <div>
+        <div class="stage-badge" style="background:rgba(200,240,62,0.12);color:var(--py)">Stage 1 cont. · Months 0–3</div>
+        <div class="stage-title" style="margin-top:6px;">NumPy · Pandas · Maths</div>
+        <div class="stage-meta">2 hrs study · 1 hr DSA daily</div>
+      </div>
+      <div class="stage-progress-wrap">
+        <div class="stage-pct" id="w2-pct" style="color:var(--py)">0%</div>
+        <div class="progress-bar"><div class="progress-fill" id="w2-fill" style="background:var(--py);width:0%"></div></div>
+      </div>
+    </div>
+    <div class="days-grid" id="days-week2"></div>
+  </div>
+
+  <!-- WEEK 3 -->
+  <div id="week3" class="section" style="display:none">
+    <div class="stage-header">
+      <div>
+        <div class="stage-badge" style="background:rgba(255,159,67,0.15);color:var(--ml)">Stage 2 · Months 3–6</div>
+        <div class="stage-title" style="margin-top:6px;">Core ML Begins</div>
+        <div class="stage-meta">2.5 hrs ML · 1 hr DSA daily</div>
+      </div>
+      <div class="stage-progress-wrap">
+        <div class="stage-pct" id="w3-pct" style="color:var(--ml)">0%</div>
+        <div class="progress-bar"><div class="progress-fill" id="w3-fill" style="background:var(--ml);width:0%"></div></div>
+      </div>
+    </div>
+    <div class="days-grid" id="days-week3"></div>
+  </div>
+
+  <!-- WEEK 4 -->
+  <div id="week4" class="section" style="display:none">
+    <div class="stage-header">
+      <div>
+        <div class="stage-badge" style="background:rgba(255,159,67,0.15);color:var(--ml)">Stage 2 · Months 3–6</div>
+        <div class="stage-title" style="margin-top:6px;">ML Deeper + First Projects</div>
+        <div class="stage-meta">3 hrs ML/projects · 1 hr DSA daily</div>
+      </div>
+      <div class="stage-progress-wrap">
+        <div class="stage-pct" id="w4-pct" style="color:var(--ml)">0%</div>
+        <div class="progress-bar"><div class="progress-fill" id="w4-fill" style="background:var(--ml);width:0%"></div></div>
+      </div>
+    </div>
+    <div class="days-grid" id="days-week4"></div>
+  </div>
+
+  <!-- IELTS -->
+  <div id="ielts" class="section" style="display:none">
+    <div class="stage-header" style="border-color:rgba(84,212,198,0.3)">
+      <div>
+        <div class="stage-badge" style="background:rgba(84,212,198,0.12);color:var(--ielts)">Parallel · All Stages</div>
+        <div class="stage-title" style="margin-top:6px;">IELTS Academic Prep</div>
+        <div class="stage-meta">30 min daily · Light prep now · Serious in year 4</div>
+      </div>
+    </div>
+    <div class="ielts-grid">
+      <div class="ielts-card">
+        <div class="ielts-card-title">LISTENING</div>
+        <div class="ielts-card-sub">30 min · 4 sections · 40 questions · Multiple choice, fill blanks</div>
+        <div class="ielts-tip">Listen to English podcasts daily — BBC World Service, TED Talks. Don't use subtitles. Train your ear.</div>
+        <div class="ielts-tip">Practice tip: Listen once and answer. No replays in the real exam.</div>
+      </div>
+      <div class="ielts-card">
+        <div class="ielts-card-title">READING</div>
+        <div class="ielts-card-sub">60 min · 3 long passages · 40 questions · Academic texts</div>
+        <div class="ielts-tip">Read tech articles on Medium and BBC daily. Focus on skimming for main idea first, then scanning for details.</div>
+        <div class="ielts-tip">Key trick: answers appear in order in the passage. Underline keywords from questions first.</div>
+      </div>
+      <div class="ielts-card">
+        <div class="ielts-card-title">WRITING</div>
+        <div class="ielts-card-sub">60 min · Task 1: Describe a graph (20 min) · Task 2: Essay (40 min)</div>
+        <div class="ielts-tip">Task 1: Never give your opinion. Just describe trends and compare data objectively.</div>
+        <div class="ielts-tip">Task 2 structure: Intro → Point 1 + example → Point 2 + example → Counterpoint → Conclusion.</div>
+      </div>
+      <div class="ielts-card">
+        <div class="ielts-card-title">SPEAKING</div>
+        <div class="ielts-card-sub">11–14 min · 3 parts · Face-to-face with examiner · Fluency + accuracy</div>
+        <div class="ielts-tip">Talk to yourself in English every day. Describe what you're doing, what you see. Sounds weird, works great.</div>
+        <div class="ielts-tip">Don't memorise scripts. Examiners detect it. Be natural and use varied vocabulary.</div>
+      </div>
+    </div>
+    <div class="stage-header" style="margin-top:8px; border-color:rgba(84,212,198,0.3)">
+      <div>
+        <div class="stage-title">Daily 30-min IELTS routine (start now)</div>
+        <div class="stage-meta">Light touch — just build the habit</div>
+      </div>
+    </div>
+    <div class="days-grid" id="days-ielts"></div>
+  </div>
+
+  <!-- PRACTICE BUTTON -->
+  <button class="practice-btn" onclick="askPractice()">
+    <span>↗</span> Ask Claude for today's practice questions
+  </button>
+
+  <!-- FOOTER -->
+  <footer>
+    Built for <span>you</span> · Updated daily · Stay consistent · <span>You will get that job.</span>
+  </footer>
+</div>
+
+<script>
+const QUOTES = [
+  { text: "The secret of getting ahead is getting started. Break your overwhelming tasks into small manageable ones — then start on the first.", author: "Mark Twain" },
+  { text: "You don't have to be great to start, but you have to start to be great.", author: "Zig Ziglar" },
+  { text: "It does not matter how slowly you go as long as you do not stop.", author: "Confucius" },
+  { text: "Success is the sum of small efforts repeated day in and day out.", author: "Robert Collier" },
+  { text: "Your future self is watching you right now through your memories. Make it worth watching.", author: "Unknown" },
+  { text: "Every expert was once a beginner. Every pro was once an amateur. Every icon was once an unknown.", author: "Robin Sharma" },
+  { text: "The pain of discipline is far less than the pain of regret.", author: "Unknown" },
+  { text: "Don't wish for it. Work for it.", author: "Unknown" },
+  { text: "Push yourself because no one else is going to do it for you.", author: "Unknown" },
+  { text: "Great things never come from comfort zones.", author: "Unknown" },
+  { text: "One day or day one. You decide.", author: "Unknown" },
+  { text: "Code. Fail. Learn. Repeat. That's the job.", author: "Every Developer Ever" },
+  { text: "The best time to plant a tree was 20 years ago. The second best time is now.", author: "Chinese Proverb" },
+  { text: "Dream it. Wish it. Do it.", author: "Unknown" },
+  { text: "Small steps every day lead to big results every year.", author: "Unknown" },
+];
+
+const W1 = [
+  { day:1, title:"Setup + Python basics", desc:"Install Python, open Google Colab · Variables, data types, print() · Solve 1 LeetCode Easy in Java", tags:["py","dsa"] },
+  { day:2, title:"Conditions + loops", desc:"if/else, for loop, while loop · Write FizzBuzz and number patterns · 2 LeetCode Easy", tags:["py","dsa"] },
+  { day:3, title:"Functions + scope", desc:"Define functions, return values, default args · Write 5 utility functions · 2 LeetCode Easy", tags:["py","dsa"] },
+  { day:4, title:"Lists + tuples", desc:"List ops, slicing, list comprehensions · Build a student grade calculator · 2 LeetCode Easy", tags:["py","dsa"] },
+  { day:5, title:"Dictionaries + sets", desc:"Dict CRUD, set ops · Build a word frequency counter · 2 LeetCode Easy", tags:["py","dsa"] },
+  { day:6, title:"OOPs in Python", desc:"Classes, objects, __init__, methods · Build a BankAccount class · 2 LeetCode Easy", tags:["py","dsa"] },
+  { day:7, title:"Revision + mini project", desc:"Review week 1 · Build a contact book CLI app · Push everything to GitHub", tags:["rest","py"] },
+];
+const W2 = [
+  { day:8, title:"File handling + exceptions", desc:"Read/write files, try/except · Build a CSV reader · 2 LeetCode Easy", tags:["py","dsa"] },
+  { day:9, title:"Libraries + pip + NumPy intro", desc:"pip install, import NumPy, explore arrays · 2 LeetCode Easy", tags:["py","dsa"] },
+  { day:10, title:"NumPy deep dive", desc:"Array ops, reshape, slicing, dot product · NumPy exercises on Kaggle · 2 LeetCode Easy", tags:["py","dsa"] },
+  { day:11, title:"Linear algebra basics", desc:"Vectors, matrices, matrix multiply (concept) · Watch 3Blue1Brown ep 1-3 · 2 LeetCode", tags:["ml","dsa"] },
+  { day:12, title:"Statistics basics", desc:"Mean, median, mode, variance, std deviation · Calculate manually + with NumPy · 2 LeetCode", tags:["ml","dsa"] },
+  { day:13, title:"Pandas introduction", desc:"DataFrames, read CSV, filter, groupby · Download an IPL or movies dataset from Kaggle", tags:["py","dsa"] },
+  { day:14, title:"Revision + Pandas project", desc:"Analyse a real dataset, create 5 insights, write a README, push to GitHub", tags:["rest","py"] },
+];
+const W3 = [
+  { day:15, title:"Matplotlib basics", desc:"Line, bar, scatter plots · Visualise your week 2 dataset · 2 LeetCode Medium", tags:["py","dsa"] },
+  { day:16, title:"What is ML? Core concepts", desc:"Supervised vs unsupervised, train/test, overfitting · Andrew Ng Week 1 videos · 2 LeetCode", tags:["ml","dsa"] },
+  { day:17, title:"Linear regression", desc:"Cost function + gradient descent concept · Implement with Scikit-learn · 2 LeetCode Medium", tags:["ml","dsa"] },
+  { day:18, title:"Logistic regression", desc:"Classification, sigmoid function · Predict pass/fail on a student dataset · 2 LeetCode", tags:["ml","dsa"] },
+  { day:19, title:"Model evaluation", desc:"Accuracy, precision, recall, confusion matrix · Evaluate your logistic regression model · 2 LeetCode", tags:["ml","dsa"] },
+  { day:20, title:"Decision trees + Random forest", desc:"How trees work, feature importance · Titanic dataset on Kaggle · 2 LeetCode Medium", tags:["ml","dsa"] },
+  { day:21, title:"First real ML project", desc:"House price predictor: data → clean → train → evaluate → README → GitHub", tags:["ml","rest"] },
+];
+const W4 = [
+  { day:22, title:"K-Means clustering", desc:"Unsupervised learning concept · Cluster customers by spending pattern · 2 LeetCode Medium", tags:["ml","dsa"] },
+  { day:23, title:"Feature engineering", desc:"Missing values, encoding, scaling · Apply to Titanic / house price dataset · 2 LeetCode", tags:["ml","dsa"] },
+  { day:24, title:"Kaggle competition day", desc:"Join Titanic beginner comp · Submit first prediction · Study top notebooks · 2 LeetCode", tags:["ml","dsa"] },
+  { day:25, title:"Intro to neural networks", desc:"Perceptron, activation functions, forward pass · Watch 3Blue1Brown Neural Networks series", tags:["ml","dsa"] },
+  { day:26, title:"Second project: Spam detector", desc:"NLP basics, TF-IDF, train classifier on email dataset · Full pipeline → GitHub", tags:["ml","rest"] },
+  { day:27, title:"LinkedIn + GitHub polish", desc:"Update LinkedIn with projects · Write descriptions · Connect with AI/ML people · 2 LeetCode", tags:["rest","dsa"] },
+  { day:28, title:"Full revision + mock prep", desc:"Revise all ML concepts · 5 LeetCode Medium · Explain projects out loud · Plan month 2", tags:["rest","ml","dsa"] },
+];
+const IELTS_DAYS = [
+  { day:1, title:"Download IDP IELTS app", desc:"Just explore the app, see the 4 sections. No pressure. 20 min only.", tags:["ielts"] },
+  { day:2, title:"Listen to 1 BBC podcast ep", desc:"BBC Global News Podcast · Just listen, no notes. Pure ear training.", tags:["ielts"] },
+  { day:3, title:"Read 1 Medium article", desc:"Pick any tech article · Identify: main idea, supporting points, conclusion", tags:["ielts"] },
+  { day:4, title:"Write 100 words about your day", desc:"In English. Don't worry about perfection. Just write. Check grammar after.", tags:["ielts"] },
+  { day:5, title:"Speak for 2 min on 'your city'", desc:"Record yourself on phone · Play back · Note where you paused or struggled", tags:["ielts"] },
+  { day:6, title:"Practice IELTS Listening task", desc:"1 sample listening task from IDP app or YouTube · Check answers", tags:["ielts"] },
+  { day:7, title:"Write Task 2 intro paragraph", desc:"Topic: 'Technology has made life easier.' Write only the introduction, 2-3 sentences.", tags:["ielts"] },
+];
+
+const TAG_LABELS = { py:"Python", dsa:"DSA", ml:"ML", ielts:"IELTS", rest:"Review" };
+
+function renderDays(data, containerId, weekKey) {
+  const container = document.getElementById(containerId);
+  const stored = JSON.parse(localStorage.getItem(weekKey) || '{}');
+  container.innerHTML = '';
+  data.forEach((d, i) => {
+    const isDone = stored[i] === true;
+    const isToday = (weekKey === 'week1' && i === 0 && Object.keys(JSON.parse(localStorage.getItem('week1')||'{}')).length === 0) ? false : false;
+    const div = document.createElement('div');
+    div.className = 'day-card' + (isDone ? ' done' : '');
+    div.innerHTML = `
+      <div class="checkbox"><span class="checkmark">✓</span></div>
+      <div style="flex:1">
+        <div class="day-num-label">Day ${d.day}</div>
+        <div class="day-title">${d.title}</div>
+        <div class="day-desc">${d.desc}</div>
+        <div class="day-tags">${d.tags.map(t=>`<span class="tag tag-${t}">${TAG_LABELS[t]}</span>`).join('')}</div>
+      </div>`;
+    div.onclick = () => {
+      const s = JSON.parse(localStorage.getItem(weekKey) || '{}');
+      s[i] = !s[i];
+      localStorage.setItem(weekKey, JSON.stringify(s));
+      renderDays(data, containerId, weekKey);
+      updateStats();
+    };
+    container.appendChild(div);
+  });
+  updateWeekProgress(weekKey, data.length);
+}
+
+function updateWeekProgress(key, total) {
+  const stored = JSON.parse(localStorage.getItem(key) || '{}');
+  const done = Object.values(stored).filter(Boolean).length;
+  const pct = Math.round((done / total) * 100);
+  const idMap = { week1:'w1', week2:'w2', week3:'w3', week4:'w4' };
+  const id = idMap[key];
+  if (id) {
+    document.getElementById(id+'-pct').textContent = pct + '%';
+    document.getElementById(id+'-fill').style.width = pct + '%';
+  }
+}
+
+function updateStats() {
+  const keys = ['week1','week2','week3','week4'];
+  const totals = [7,7,7,7];
+  let totalDone = 0, totalAll = 28;
+  keys.forEach((k,i) => {
+    const s = JSON.parse(localStorage.getItem(k) || '{}');
+    totalDone += Object.values(s).filter(Boolean).length;
+  });
+  document.getElementById('stat-done').textContent = totalDone;
+  document.getElementById('stat-left').textContent = totalAll - totalDone;
+  document.getElementById('stat-pct').textContent = Math.round((totalDone/totalAll)*100) + '%';
+
+  // streak
+  let streak = 0;
+  for (let i = 0; i < 28; i++) {
+    const wk = 'week' + (Math.floor(i/7)+1);
+    const idx = i % 7;
+    const s = JSON.parse(localStorage.getItem(wk) || '{}');
+    if (s[idx]) streak++;
+    else break;
+  }
+  document.getElementById('stat-streak').textContent = streak;
+  document.getElementById('streak-big').textContent = streak;
+
+  // dots
+  const dots = document.getElementById('streak-dots');
+  dots.innerHTML = '';
+  for (let i = 0; i < 30; i++) {
+    const wk = 'week' + (Math.floor(i/7)+1);
+    const idx = i % 7;
+    const s = JSON.parse(localStorage.getItem(wk) || '{}');
+    const dot = document.createElement('div');
+    dot.className = 'streak-dot' + (s[idx] ? ' done' : '');
+    dots.appendChild(dot);
+  }
+}
+
+function showSection(id, btn) {
+  document.querySelectorAll('.section').forEach(s => s.style.display = 'none');
+  document.getElementById(id).style.display = 'block';
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function askPractice() {
+  const done = document.querySelectorAll('.day-card.done').length;
+  const msgs = [
+    "Give me today's Python practice question for a beginner — Day 1 of my AI/ML journey",
+    "Give me a DSA easy LeetCode-style question in Java for today's practice",
+    "Give me an IELTS Speaking Part 2 practice question for today",
+    "Give me a Python OOPs practice question for today",
+    "Give me a Pandas practice exercise using a real dataset",
+    "Give me an ML theory question about linear regression to test my understanding",
+    "Give me a NumPy practice exercise to solve",
+    "Give me an IELTS Writing Task 2 topic to practice today",
+  ];
+  const msg = msgs[done % msgs.length];
+  if (typeof sendPrompt === 'function') {
+    sendPrompt(msg);
+  } else {
+    alert('Copy this and ask Claude:\n\n' + msg);
+  }
+}
+
+// Set random quote of the day (changes daily)
+function setQuote() {
+  const day = new Date().getDate();
+  const q = QUOTES[day % QUOTES.length];
+  document.getElementById('quote-text').textContent = q.text;
+  document.getElementById('quote-author').textContent = '— ' + q.author;
+}
+
+// Init
+setQuote();
+renderDays(W1, 'days-week1', 'week1');
+renderDays(W2, 'days-week2', 'week2');
+renderDays(W3, 'days-week3', 'week3');
+renderDays(W4, 'days-week4', 'week4');
+renderDays(IELTS_DAYS, 'days-ielts', 'ielts');
+updateStats();
+</script>
+</body>
+</html>
